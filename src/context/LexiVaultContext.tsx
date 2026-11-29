@@ -132,10 +132,64 @@ import type {
 
 const ACCENT_STORAGE_KEY = "lexivault_accent_v1";
 const LEXI_ENABLED_STORAGE_KEY = "lexivault_lexi_enabled";
+const DAILY_PACK_DISMISSED_DATE_KEY = "lexivault_daily_pack_dismissed_date";
+const DAILY_PACK_AUTO_OPEN_KEY = "lexivault_daily_pack_auto_open";
 const pendingLexiIntroSessionKey = (userId: string) =>
   `lexivault_pending_lexi_intro_${userId}`;
 const dailyDismissKey = (userId: string, dateStr: string) =>
   `lexivault_daily_dismissed_${userId}_${dateStr}`;
+
+function readLocalDailyPackAutoOpen(): boolean | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(DAILY_PACK_AUTO_OPEN_KEY);
+    if (raw === "true") return true;
+    if (raw === "false") return false;
+  } catch {
+    // Ignore localStorage restrictions
+  }
+  return null;
+}
+
+function writeLocalDailyPackAutoOpen(enabled: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      DAILY_PACK_AUTO_OPEN_KEY,
+      enabled ? "true" : "false"
+    );
+  } catch {
+    // Ignore localStorage restrictions
+  }
+}
+
+function readLocalDailyPackDismissedDate(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(DAILY_PACK_DISMISSED_DATE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalDailyPackDismissedDate(dateStr: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(DAILY_PACK_DISMISSED_DATE_KEY, dateStr);
+  } catch {
+    // Ignore localStorage restrictions
+  }
+}
+
+function applyLocalAutoOpenOverride(
+  quota: DailyQuotaSettings
+): DailyQuotaSettings {
+  const savedAutoOpen = readLocalDailyPackAutoOpen();
+  if (savedAutoOpen === null || quota.autoShowPopup === savedAutoOpen) {
+    return quota;
+  }
+  return normalizeDailyQuota({ ...quota, autoShowPopup: savedAutoOpen });
+}
 
 export interface PracticeLaunchRequest {
   mode: PracticeMode;
@@ -587,6 +641,14 @@ export function LexiVaultProvider({
       setLexiEnabledState(false);
     }
 
+    if (readLocalDailyPackAutoOpen() !== null) {
+      setDailyQuota((prev) => {
+        const next = applyLocalAutoOpenOverride(prev);
+        dailyQuotaRef.current = next;
+        return next;
+      });
+    }
+
     const params = new URLSearchParams(window.location.search);
     if (params.get("previewLexiIntro") === "1") {
       setPreviewLexiIntro(true);
@@ -700,7 +762,9 @@ export function LexiVaultProvider({
         setWords(res.words);
         setStudyLogs(res.studyLogs);
         setXp(res.xp);
-        setDailyQuota(res.dailyQuota);
+        const hydratedQuota = applyLocalAutoOpenOverride(res.dailyQuota);
+        dailyQuotaRef.current = hydratedQuota;
+        setDailyQuota(hydratedQuota);
         setRingTargets(res.ringTargets);
         setDailyPack(res.dailyPack);
         setUserCefr(res.cefrLevel);
@@ -784,7 +848,9 @@ export function LexiVaultProvider({
               setXp((prev) => Math.max(prev, profile.xp!));
             }
             if (profile.dailyQuota) {
-              setDailyQuota(profile.dailyQuota);
+              const nextQuota = applyLocalAutoOpenOverride(profile.dailyQuota);
+              dailyQuotaRef.current = nextQuota;
+              setDailyQuota(nextQuota);
             }
             if (profile.ringTargets) {
               setRingTargets(profile.ringTargets);
@@ -1299,17 +1365,19 @@ export function LexiVaultProvider({
 
   const dismissDailyPackForSession = useCallback(() => {
     setDailyPackModalOpen(false);
+    const localToday = getLocalDateString();
+    writeLocalDailyPackDismissedDate(localToday);
     if (typeof window !== "undefined" && userRef.current) {
       try {
         window.sessionStorage.setItem(
-          dailyDismissKey(userRef.current.id, todayStr),
+          dailyDismissKey(userRef.current.id, localToday),
           "1"
         );
       } catch {
         // Ignore sessionStorage restrictions
       }
     }
-  }, [todayStr]);
+  }, []);
 
   // Auto-open What's New modal once per release for existing onboarded users
   useEffect(() => {
@@ -1349,7 +1417,7 @@ export function LexiVaultProvider({
     user,
   ]);
 
-  // Auto-open Daily Pack modal once per session on new day if incomplete & autoShowPopup ON
+  // Auto-open Daily Pack modal once per day on new day if incomplete, auto-open ON, & not snoozed today
   useEffect(() => {
     if (!isHydrated || !user || activeTab !== "vault") return;
     const latestRelease = getLatestRelease();
@@ -1375,8 +1443,14 @@ export function LexiVaultProvider({
     if (autoPopupCheckedKeyRef.current === checkKey) return;
     autoPopupCheckedKeyRef.current = checkKey;
 
-    const quota = dailyQuotaRef.current;
+    const quota = applyLocalAutoOpenOverride(dailyQuotaRef.current);
     if (!quota.autoShowPopup || quota.wordsPerDay + quota.idiomsPerDay <= 0) {
+      return;
+    }
+
+    const localToday = getLocalDateString();
+    const dismissedDate = readLocalDailyPackDismissedDate();
+    if (dismissedDate === localToday || dismissedDate === todayStr) {
       return;
     }
 
@@ -1573,6 +1647,9 @@ export function LexiVaultProvider({
 
   const updateDailyQuota = useCallback(
     (patch: Partial<DailyQuotaSettings>) => {
+      if (typeof patch.autoShowPopup === "boolean") {
+        writeLocalDailyPackAutoOpen(patch.autoShowPopup);
+      }
       const activeUser = userRef.current;
       setDailyQuota((prev) => {
         const next = normalizeDailyQuota({ ...prev, ...patch });
@@ -3492,9 +3569,13 @@ export function LexiVaultProvider({
   const prevDailyPackOpenRef = useRef(false);
   useEffect(() => {
     return registerOverlayHistory("daily_pack", () => {
-      setDailyPackModalOpen(false);
+      if (prevDailyPackOpenRef.current) {
+        dismissDailyPackForSession();
+      } else {
+        setDailyPackModalOpen(false);
+      }
     });
-  }, [registerOverlayHistory]);
+  }, [dismissDailyPackForSession, registerOverlayHistory]);
   useEffect(() => {
     if (dailyPackModalOpen && !prevDailyPackOpenRef.current) {
       openOverlayHistory("daily_pack");

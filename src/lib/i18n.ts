@@ -1181,7 +1181,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDictionary> = {
         idiomsPerDayDesc: "Idiom & frasa baru sesuai target levelmu (0–20)",
         targetLevelLabel: "Target Level CEFR",
         targetLevelDesc: "Pilih tier kesulitan paket harian atau gunakan Auto sesuai Placement Test.",
-        autoShowPopup: "Tampilkan Pop-up Otomatis Tiap Hari",
+        autoShowPopup: "Buka Daily Pack otomatis",
         autoShowOnDesc:
           "Aktif — pop-up Target Harian muncul otomatis sekali sehari saat membuka Vault",
         autoShowOffDesc:
@@ -1996,7 +1996,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDictionary> = {
         idiomsPerDayDesc: "Fresh idioms & expressions tailored to your target level (0–20)",
         targetLevelLabel: "CEFR Target Tier",
         targetLevelDesc: "Pick your Daily Pack difficulty tier or use Auto from your Placement Test.",
-        autoShowPopup: "Auto-show Daily Pop-up",
+        autoShowPopup: "Auto-open Daily Pack",
         autoShowOnDesc:
           "Enabled — automatically opens once per new day when visiting Vault",
         autoShowOffDesc:
@@ -2819,7 +2819,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDictionary> = {
         targetLevelLabel: "Целевой уровень CEFR",
         targetLevelDesc:
           "Выбери сложность Пака дня или оставь Auto по результатам теста.",
-        autoShowPopup: "Показывать окно Пака дня автоматически",
+        autoShowPopup: "Автозапуск Пака дня",
         autoShowOnDesc:
           "Включено — открывается раз в день при входе в Словарь",
         autoShowOffDesc:

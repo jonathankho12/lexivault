@@ -1002,7 +1002,7 @@ export function SettingsModal({
                   </div>
                 </div>
 
-                {/* Auto-show Daily Pop-up Toggle */}
+                {/* Auto-open Daily Pack Toggle */}
                 <div className="flex items-center justify-between gap-3 p-4">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <Flame className="h-4 w-4 text-[#FF9F0A] shrink-0" />
@@ -1021,6 +1021,7 @@ export function SettingsModal({
                   <button
                     type="button"
                     role="switch"
+                    aria-label={t.settings.dailyPack.autoShowPopup}
                     aria-checked={dailyQuota.autoShowPopup}
                     onClick={() => {
                       playGlassClick();
