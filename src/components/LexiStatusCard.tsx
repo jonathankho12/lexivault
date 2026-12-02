@@ -32,6 +32,7 @@ import { IOS_SPRING, TAP_SCALE } from "@/lib/motion";
 import {
   playCorrectChime,
   playGlassClick,
+  playLexiBarkSfx,
   playLexiPetSfx,
   playLexiTreatSfx,
   playWrongThud,
@@ -256,6 +257,18 @@ export function LexiStatusCard() {
     }, REACTION_CLEAR_MS);
   };
 
+  const triggerReactionOnly = (nextReaction: LexiReactionType) => {
+    setReaction(nextReaction);
+    setReactionNonce((n) => n + 1);
+    if (reactionTimerRef.current !== null) {
+      window.clearTimeout(reactionTimerRef.current);
+    }
+    reactionTimerRef.current = window.setTimeout(() => {
+      setReaction(null);
+      reactionTimerRef.current = null;
+    }, REACTION_CLEAR_MS);
+  };
+
   const handlePetLexi = () => {
     const now = Date.now();
     const recent = tapTimestampsRef.current.filter(
@@ -288,7 +301,7 @@ export function LexiStatusCard() {
     }
 
     triggerHaptic(15);
-    playLexiPetSfx();
+    playLexiBarkSfx();
     const nextBubble = pickLexiSpeechBubble({
       mood: status.mood,
       streak,
@@ -299,7 +312,7 @@ export function LexiStatusCard() {
       reactionType: "pet",
       isStreakGuard: status.isStreakGuard,
     });
-    showBubbleAndReaction("pet", nextBubble);
+    showBubbleAndReaction("bark", nextBubble);
   };
 
   const handleHoldPet = () => {
@@ -352,12 +365,14 @@ export function LexiStatusCard() {
     setQuickCheckRevealed(false);
   };
 
-  const openQuickCheck = (targetWord: WordEntry) => {
+  const openQuickCheck = (targetWord: WordEntry, skipClickSfx = false) => {
     if (quickCheckTimerRef.current !== null) {
       window.clearTimeout(quickCheckTimerRef.current);
       quickCheckTimerRef.current = null;
     }
-    playGlassClick();
+    if (!skipClickSfx) {
+      playGlassClick();
+    }
     triggerHaptic(10);
     setQuickCheckWord(targetWord);
     setQuickCheckQuiz(buildQuickCheckQuiz(targetWord, words, lang));
@@ -377,7 +392,9 @@ export function LexiStatusCard() {
       quickCheckWord?.id
     );
     if (fetched) {
-      openQuickCheck(fetched);
+      playLexiBarkSfx();
+      triggerReactionOnly("bark");
+      openQuickCheck(fetched, true);
     }
   };
 
@@ -465,6 +482,7 @@ export function LexiStatusCard() {
               label={t.lexi.petAriaLabel}
               reaction={reaction}
               reactionNonce={reactionNonce}
+              barkText={lang === "id" ? "Guk!" : lang === "ru" ? "Гав!" : "Woof!"}
               bondLevel={lexiBondInfo.level}
               streakGuard={status.isStreakGuard}
             />

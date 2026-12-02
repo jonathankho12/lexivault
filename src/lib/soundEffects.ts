@@ -107,3 +107,47 @@ export function playLexiTreatSfx(): void {
   playTone(783.99, 0.14, "sine", 0.05, 0.06);
   playTone(1046.5, 0.24, "sine", 0.055, 0.12, 1174.66);
 }
+
+/**
+ * Light, playful pup bark/yip synthesized with a warm low-pass filter.
+ * Automatically respects the global SFX mute toggle via getAudioContext().
+ */
+export function playLexiBarkSfx(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  try {
+    const now = ctx.currentTime;
+
+    // Warm resonant body ("woof/yip")
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(290, now);
+    osc.frequency.exponentialRampToValueAtTime(510, now + 0.042);
+    osc.frequency.exponentialRampToValueAtTime(220, now + 0.125);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1400, now);
+    filter.frequency.exponentialRampToValueAtTime(620, now + 0.13);
+    filter.Q.setValueAtTime(2.4, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.065, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.135);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.15);
+
+    // Subtle crisp harmonic overtone for a cute yip attack
+    playTone(580, 0.06, "sine", 0.028, 0.006, 360);
+  } catch {
+    // Ignore audio context autoplay or hardware errors
+  }
+}
