@@ -6,10 +6,12 @@ import { cn } from "@/lib/utils";
 
 export type LexiAvatarSize = "xs" | "sm" | "md" | "lg" | "xl";
 export type LexiReactionType = "pet" | "treat" | "super" | "bark";
+export type LexiAvatarVariant = "badge" | "cutout";
 
 export interface LexiAvatarProps {
   mood?: LexiMood;
   size?: LexiAvatarSize;
+  variant?: LexiAvatarVariant;
   animated?: boolean;
   className?: string;
   label?: string;
@@ -69,6 +71,7 @@ const INK_COLOR = "#18141A";
 export function LexiAvatar({
   mood = "alert",
   size = "md",
+  variant = "badge",
   animated = true,
   className,
   label,
@@ -206,12 +209,17 @@ export function LexiAvatar({
             ? "lexi-react-pet"
             : "";
 
+  const isCutout = variant === "cutout";
+  const imageHref = isCutout ? "/lexi-mascot-cutout.png" : "/lexi-badge.png";
+
   const containerClassName = cn(
-    "group relative inline-flex shrink-0 items-center justify-center rounded-2xl border select-none [-webkit-touch-callout:none] [-webkit-user-select:none] overflow-visible transition-[border-color,background-color,box-shadow] duration-200",
-    palette.ring,
+    "group relative inline-flex shrink-0 items-center justify-center select-none [-webkit-touch-callout:none] [-webkit-user-select:none] overflow-visible transition-[border-color,background-color,box-shadow] duration-200",
+    isCutout
+      ? "rounded-full border-0 bg-transparent"
+      : cn("rounded-2xl border", palette.ring),
     SIZE_CLASSES[size],
     interactive &&
-      "touch-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A84FF] focus-visible:ring-offset-1 focus-visible:ring-offset-transparent",
+      "touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A84FF] focus-visible:ring-offset-1 focus-visible:ring-offset-transparent",
     className
   );
 
@@ -220,15 +228,21 @@ export function LexiAvatar({
       {/* Soft radial aura behind Lexi */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
+        className={cn(
+          "pointer-events-none absolute",
+          isCutout
+            ? "-inset-1.5 rounded-full overflow-visible"
+            : "inset-0 overflow-hidden rounded-2xl"
+        )}
       >
         <span
           className={cn(
-            "pointer-events-none absolute inset-1 rounded-full",
+            "pointer-events-none absolute rounded-full",
+            isCutout ? "inset-0" : "inset-1",
             animated && (mood === "happy" || isHoldingActive) && "lexi-happy-aura"
           )}
           style={{
-            background: `radial-gradient(circle, ${palette.glow} 0%, transparent 72%)`,
+            background: `radial-gradient(circle, ${palette.glow} 0%, transparent 70%)`,
           }}
         />
       </span>
@@ -407,13 +421,14 @@ export function LexiAvatar({
           fill="none"
           aria-hidden="true"
           className={cn(
-            "h-[88%] w-[88%] select-none pointer-events-none [-webkit-touch-callout:none] drop-shadow-[0_4px_10px_rgba(0,0,0,0.48)]",
+            isCutout ? "h-full w-full" : "h-[88%] w-[88%]",
+            "select-none pointer-events-none [-webkit-touch-callout:none] drop-shadow-[0_4px_10px_rgba(0,0,0,0.42)]",
             rootAnimClass
           )}
         >
           {/* Exact Official Lexi Senior Base Artwork */}
           <image
-            href="/lexi-badge.png"
+            href={imageHref}
             x="0"
             y="0"
             width="200"

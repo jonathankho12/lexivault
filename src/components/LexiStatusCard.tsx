@@ -476,6 +476,8 @@ export function LexiStatusCard() {
             <LexiAvatar
               mood={status.mood}
               size="md"
+              variant="cutout"
+              className="h-16 w-16"
               interactive
               onInteract={handlePetLexi}
               onHoldPet={handleHoldPet}
