@@ -63,7 +63,7 @@ export default function HomePage() {
               className="pointer-events-none absolute -inset-4 rounded-full bg-[radial-gradient(circle,rgba(94,92,230,0.36)_0%,rgba(56,189,248,0.16)_46%,rgba(0,0,0,0)_74%)] blur-xl transform-gpu"
             />
             <Image
-              src="/logo-badge.png"
+              src="/lexi-badge.png"
               alt="LexiVault"
               width={64}
               height={64}

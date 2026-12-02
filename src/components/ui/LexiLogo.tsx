@@ -49,10 +49,10 @@ export function LexiLogo({
       )}
 
       <Image
-        src="/logo-badge.png"
+        src="/lexi-badge.png"
         alt={title}
-        width={728}
-        height={785}
+        width={384}
+        height={415}
         priority={size === "hero" || size === "lg"}
         className={cn(
           "relative z-10 h-full w-full object-contain select-none pointer-events-none transform-gpu",

@@ -1,6 +1,7 @@
-const CACHE_NAME = "lexivault-static-v7";
+const CACHE_NAME = "lexivault-static-v8";
 const STATIC_ASSETS = [
   "/manifest.json",
+  "/lexi-badge.png",
   "/logo-badge.png",
   "/favicon.png",
   "/favicon.ico",
